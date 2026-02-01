@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { mockContacts, mockSessions } from '@/lib/mockData'
 import { Contact, Session } from '@/types'
 import Stats from '@/components/Stats'
 import Filters from '@/components/Filters'
@@ -20,17 +21,37 @@ export default function Dashboard() {
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [dateFilter, setDateFilter] = useState('')
+  const [useMockData, setUseMockData] = useState(false)
 
   async function fetchData() {
     setLoading(true)
     
-    const [contactsRes, sessionsRes] = await Promise.all([
-      supabase.from('contacts').select('*').order('created_at', { ascending: false }),
-      supabase.from('sessions').select('*').order('updated_at', { ascending: false })
-    ])
-    
-    if (contactsRes.data) setContacts(contactsRes.data)
-    if (sessionsRes.data) setSessions(sessionsRes.data)
+    try {
+      const [contactsRes, sessionsRes] = await Promise.all([
+        supabase.from('contacts').select('*').order('created_at', { ascending: false }),
+        supabase.from('sessions').select('*').order('updated_at', { ascending: false })
+      ])
+      
+      if (contactsRes.data && contactsRes.data.length > 0) {
+        setContacts(contactsRes.data)
+        setUseMockData(false)
+      } else {
+        setContacts(mockContacts)
+        setUseMockData(true)
+      }
+      
+      if (sessionsRes.data && sessionsRes.data.length > 0) {
+        setSessions(sessionsRes.data)
+      } else {
+        setSessions(mockSessions)
+        setUseMockData(true)
+      }
+    } catch (error) {
+      console.log('Using mock data for demo')
+      setContacts(mockContacts)
+      setSessions(mockSessions)
+      setUseMockData(true)
+    }
     
     setLoading(false)
   }
@@ -73,9 +94,19 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <header className="bg-slate-900 border-b border-slate-800 p-6">
-        <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
-          🏠 Dashboard Inmobiliaria MIKASA
-        </h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+            🏠 Dashboard Inmobiliaria AI
+          </h1>
+          {useMockData && (
+            <span className="px-3 py-1 text-xs bg-yellow-500/20 text-yellow-400 rounded-full border border-yellow-500/30">
+              Demo Mode
+            </span>
+          )}
+        </div>
+        <p className="text-slate-400 text-sm mt-1">
+          AI Agent Analytics - Lead Qualification & Session Tracking
+        </p>
       </header>
 
       <div className="p-6">
